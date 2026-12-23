@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>HK DriveSim — 香港駕駛路線實景模擬器</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23047857'/%3E%3Cpath d='M8 25L13 7h6l5 18' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16 9v4m0 4v4m0 3v2' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <meta
+    name="description"
+    content="專為香港駕駛者設計的路線實景模擬器：多路線規劃、互動街景、行車線選擇、單雙白線提示、香港運輸署超速及衝紅燈相機、終點時租停車場實時空位與 YouTube 進出實拍影片。"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/app.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 19L9 5h6l4 14" />
+            <path d="M12 6v3M12 12v3M12 18v1" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>HK DriveSim <span class="brand-sub">香港駕駛路線實景模擬器</span></h1>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="postureBadge" class="posture-badge" title="目前自適應版面形態">桌面模式</span>
+        <span id="engineBadge" class="engine-badge engine-free">免 Key 即用模式</span>
+        <button id="btnRefreshLive" class="btn btn-ghost-light btn-sm" type="button" title="強制重新向伺服器抓取最新路線、相機與停車場空位">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span>刷新最新數據</span>
+        </button>
+        <button id="btnOpenSettings" class="btn btn-accent btn-sm" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z" />
+          </svg>
+          <span>API 設定</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Data Freshness Status Strip -->
+    <div id="freshnessBar" class="freshness-bar" role="status" aria-live="polite">
+      <div class="freshness-items" id="freshnessItems">
+        <span class="fresh-pill fresh-idle">準備就緒・每次搜尋強制停用快取抓取最新資料</span>
+      </div>
+    </div>
+
+    <!-- Prominent Always-Visible Route Input Bar (Origin / Waypoints / Destination) -->
+    <section class="route-input-banner" id="routeInputBanner" aria-label="輸入路線起點、分站點與終點">
+      <form id="routeForm" class="route-form-bar" autocomplete="off">
+        <div class="route-bar-top-row">
+          <div class="preset-row">
+            <span class="preset-label">快速試用：</span>
+            <button type="button" class="preset-chip" data-preset="shatin-mk-tst">沙田 → 旺角 → 海港城</button>
+            <button type="button" class="preset-chip" data-preset="cwb-ifc">時代廣場 → 中環 IFC</button>
+            <button type="button" class="preset-chip" data-preset="kaitak-apm">啟德 → 觀塘 apm</button>
+          </div>
+          <div class="bar-utility-btns">
+            <button id="btnAddWaypoint" class="btn btn-outline btn-xs" type="button">＋ 新增分站點</button>
+            <button id="btnSwapEndpoints" class="btn btn-outline btn-xs" type="button" title="對調起點與終點">⇅ 對調</button>
+            <button id="btnToggleInputBar" class="btn btn-outline btn-xs" type="button" title="收合或展開輸入列">▲ 收合</button>
+          </div>
+        </div>
+
+        <div id="routeInputsBody" class="route-inputs-body">
+          <div class="route-bar-grid">
+            <div class="stop-field-group">
+              <label class="field-label" for="originInput">
+                <span class="dot dot-origin"></span>起點地址
+              </label>
+              <div class="input-with-action">
+                <input id="originInput" class="text-input" type="text" placeholder="輸入起點（如：沙田新城市廣場）" value="沙田新城市廣場" />
+                <button id="btnUseGps" class="icon-btn" type="button" title="使用目前 GPS 位置">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                  </svg>
+                </button>
+              </div>
+              <div class="autocomplete-menu" id="originMenu"></div>
+            </div>
+
+            <div class="stop-field-group">
+              <label class="field-label" for="destInput">
+                <span class="dot dot-dest"></span>終點地址
+              </label>
+              <input id="destInput" class="text-input" type="text" placeholder="輸入終點（如：尖沙咀海港城）" value="尖沙咀海港城" />
+              <div class="autocomplete-menu" id="destMenu"></div>
+            </div>
+
+            <div class="route-bar-submit">
+              <button id="btnSearchRoute" class="btn btn-primary btn-search-main" type="submit">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="3 11 22 2 13 21 11 13 3 11" />
+                </svg>
+                <span>搜尋路線、實景與停車場</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dynamic Waypoints List -->
+          <div id="waypointsContainer" class="waypoints-list"></div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Main Adaptive Workspace (Desktop 3-Zone / Find N5 Unfolded Dual-Cockpit / Find N5 Folded Tabbed) -->
+    <main class="workspace" id="workspace">
+      <!-- Left / Bottom Drawer: Route Comparison + Briefing + Car Parks -->
+      <aside class="control-pane" id="controlPane">
+        <div class="pane-tabs" role="tablist">
+          <button class="pane-tab is-active" data-pane-tab="route" role="tab" aria-selected="true" type="button">
+            候選路線與白線重點
+          </button>
+          <button class="pane-tab" data-pane-tab="parking" role="tab" aria-selected="false" type="button">
+            終點停車場與影片 <span id="parkingCountBadge" class="tab-count">0</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: Candidate Routes & Briefing -->
+        <section id="tabRouteContent" class="pane-section is-visible">
+          <!-- Candidate Routes Comparison -->
+          <div class="section-block" id="routesSection" style="margin-top:0;">
+            <div class="section-header">
+              <h2>候選駕駛路線</h2>
+              <span id="routeCountHint" class="muted-text"></span>
+            </div>
+            <div id="routeCards" class="route-cards"></div>
+          </div>
+
+          <!-- Route Briefing Checklist (Turns + Single/Double White Lines + Speed/Red-Light Cameras) -->
+          <div class="section-block" id="briefingSection">
+            <div class="section-header">
+              <h2>沿途實景注意清單</h2>
+              <div class="filter-pills" id="briefingFilters">
+                <button type="button" class="filter-pill is-active" data-filter="all">全部</button>
+                <button type="button" class="filter-pill" data-filter="camera">相機位</button>
+                <button type="button" class="filter-pill" data-filter="whiteline">單/雙白線</button>
+              </div>
+            </div>
+            <div id="briefingList" class="briefing-list"></div>
+          </div>
+        </section>
+
+        <!-- Tab 2: Destination Hourly Car Parks + YouTube Entrance/Exit Videos -->
+        <section id="tabParkingContent" class="pane-section">
+          <div id="parkingPanelRoot"></div>
+        </section>
+      </aside>
+
+      <!-- Visual Simulation Stage: Interactive Map + Interactive Street View / Lane Simulator -->
+      <section class="visual-stage" id="visualStage">
+        <!-- Interactive Map Container -->
+        <div class="stage-card map-card" id="mapCard">
+          <div class="card-toolbar">
+            <div class="toolbar-title">
+              <span class="toolbar-dot"></span>
+              <span id="mapModeLabel">互動路線與相機地圖</span>
+            </div>
+            <div class="toolbar-controls">
+              <button id="btnMapZoomIn" class="icon-btn icon-btn-sm" type="button" title="放大地圖">＋</button>
+              <button id="btnMapZoomOut" class="icon-btn icon-btn-sm" type="button" title="縮小地圖">－</button>
+              <button id="btnMapFit" class="btn btn-outline btn-xs" type="button" title="自動縮放至整條路線">全景路線</button>
+            </div>
+          </div>
+          <div id="mapViewport" class="map-viewport"></div>
+          <div class="map-legend">
+            <span><i class="legend-swatch swatch-route"></i>主路線</span>
+            <span><i class="legend-swatch swatch-sec"></i>偵速相機</span>
+            <span><i class="legend-swatch swatch-rlc"></i>衝紅燈機</span>
+            <span><i class="legend-swatch swatch-park"></i>時租停車場</span>
+          </div>
+        </div>
+
+        <!-- Hinge Safe Gutter (visible on OPPO Find N5 Unfolded dual-screen mode) -->
+        <div class="hinge-gutter" aria-hidden="true"></div>
+
+        <!-- Interactive Street View & Lane Marking Simulator -->
+        <div class="stage-card sim-card" id="simCard">
+          <div id="streetViewPanelRoot" class="sim-root"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Folded Mobile Bottom Navigation Bar (< 680px, e.g. OPPO Find N5 Cover Screen) -->
+    <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="主要導覽">
+      <button type="button" class="mobile-nav-btn is-active" data-mobile-view="route">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6" cy="19" r="3" /><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" /><circle cx="18" cy="5" r="3" />
+        </svg>
+        <span>路線規劃</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mobile-view="sim">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" />
+        </svg>
+        <span>實景模擬</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mobile-view="parking">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 17V7h4a3 3 0 0 1 0 6H9" />
+        </svg>
+        <span>停車場／影片</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- API Settings Modal (BYOK — stored only in local browser storage) -->
+  <div id="settingsModal" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-header">
+        <h2 id="settingsTitle">API 金鑰與實景引擎設定（可選）</h2>
+        <button id="btnCloseSettings" class="icon-btn" type="button" aria-label="關閉設定">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">
+          本模擬器<strong>免填任何 Key 即可使用</strong>（內建地圖、香港政府實時數據、SVG 路面行車線模擬及一鍵跳轉 Google 實景／YouTube）。填入以下個人 API Key 可解鎖進階站內功能，金鑰僅儲存在您的本機瀏覽器。
+        </p>
+
+        <div class="form-group">
+          <label for="keyGoogleMaps">Google Maps API Key <span class="badge-opt">解鎖站內真實 Google 360° 街景</span></label>
+          <input id="keyGoogleMaps" class="text-input" type="password" placeholder="AIzaSy..." autocomplete="off" />
+          <small class="field-hint">
+            於 Google Cloud Console 申請金鑰並啟用 <strong>Maps Embed API（互動街景無限免費）</strong>；如欲同時啟用動態連續駕駛與即時交通，請一併啟用 Maps JavaScript API、Directions API 及 Places API（每月各含 10,000 次免費額度）。
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="svEngineMode">Google 真實街景顯示模式</label>
+          <select id="svEngineMode" class="text-input">
+            <option value="embed_free">Maps Embed API 互動 360° 街景（推薦：無限免費，零超額費用風險）</option>
+            <option value="js_pano">Maps JS API 動態 360° 街景（支援自動連續行駛＋顯示拍攝年月，每月 10,000 次免費）</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="keyGemini">Gemini API Key <span class="badge-opt">解鎖 AI 讀圖識別單／雙白線</span></label>
+          <input id="keyGemini" class="text-input" type="password" placeholder="AIzaSy..." autocomplete="off" />
+          <small class="field-hint">
+            於關鍵路口點擊「AI 分析此路口白線」時，自動以 Gemini 2.5 Flash 分析實景街景相片。
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="keyYoutube">YouTube Data API v3 Key <span class="badge-opt">解鎖停車場內嵌實拍影片清單</span></label>
+          <input id="keyYoutube" class="text-input" type="password" placeholder="AIzaSy..." autocomplete="off" />
+          <small class="field-hint">
+            未填時亦會自動為每個停車場提供精準的「熱門實拍／最新上傳」YouTube 搜尋連結。
+          </small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnClearKeys" class="btn btn-outline" type="button">清除全部金鑰</button>
+        <button id="btnSaveKeys" class="btn btn-primary" type="button">儲存並套用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- YouTube Video Player / AI Detail Modal -->
+  <div id="videoModal" class="modal-backdrop" hidden>
+    <div class="modal-dialog modal-video" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
+      <div class="modal-header">
+        <h2 id="videoModalTitle">進出停車場實拍影片</h2>
+        <button id="btnCloseVideo" class="icon-btn" type="button" aria-label="關閉影片">✕</button>
+      </div>
+      <div class="modal-body" id="videoModalBody"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
