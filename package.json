@@ -1,0 +1,15 @@
+{
+  "name": "hk-driving-simulator",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "HK DriveSim — 香港駕駛路線模擬器（實景行車線、單雙白線、超速相機、終點時租停車場與 YouTube 進出影片）",
+  "scripts": {
+    "start": "node server/server.mjs",
+    "dev": "node server/server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "bundle:web": "node scripts/build-standalone-html.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

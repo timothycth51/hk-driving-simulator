@@ -1,0 +1,52 @@
+/* Design System Tokens — HK DriveSim (Inspired by HK Highway Signage & Modern Daylight Cockpit) */
+:root {
+  /* Core Surfaces */
+  --bg-canvas: #eef2f6;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-elevated: #ffffff;
+  --bg-navy: #0f172a;
+  --bg-navy-soft: #1e293b;
+
+  /* Hong Kong Signage & Semantic Accents */
+  --hk-green: #047857;
+  --hk-green-hover: #065f46;
+  --hk-green-soft: #ecfdf5;
+  --hk-green-border: #a7f3d0;
+
+  --hk-blue: #0284c7;
+  --hk-blue-soft: #f0f9ff;
+
+  --alert-amber: #b45309;
+  --alert-amber-bg: #fffbeb;
+  --alert-amber-border: #fde68a;
+
+  --alert-red: #dc2626;
+  --alert-red-bg: #fef2f2;
+  --alert-red-border: #fecaca;
+
+  /* Text Hierarchy */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-on-dark: #f8fafc;
+
+  /* Borders & Elevation */
+  --border-light: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 18px 42px rgba(15, 23, 42, 0.18);
+
+  /* Radii & Spacing */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Typography */
+  --font-sans: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+  --header-h: 54px;
+  --freshness-h: 34px;
+  --mobile-nav-h: 60px;
+}
